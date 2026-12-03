@@ -74,7 +74,8 @@ def detect_objects(image_path, conf_threshold=0.5):
 
 
 # Set the path to your input image
-image_path = "C:/Users/Rijul Bhardwaj/OneDrive/Pictures/Study/woman.jpg"
+import sys
+image_path = sys.argv[1] if len(sys.argv) > 1 else "sample.jpg"  # usage: python yolov8s_multiobject_detection.py path/to/image.jpg
 
 
 detect_objects(image_path, conf_threshold=0.3)  # Lower the confidence threshold to detect more objects
