@@ -13,6 +13,8 @@
 
 <p><a href="#features">Features</a> · <a href="#architecture">Architecture</a> · <a href="#quickstart">Quickstart</a> · <a href="#results">Results</a> · <a href="#roadmap">Roadmap</a></p>
 
+<img src="assets/banner.svg" alt="Multi-object detection: upload an image, OpenCV decodes it, YOLOv8s infers at confidence 0.5, Streamlit shows boxes, labels and scores." width="900">
+
 </div>
 
 ## Features
