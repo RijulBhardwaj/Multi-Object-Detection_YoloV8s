@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" alt="logo" width="120" height="120">
+
 # Multi-Object Detection with YOLOv8s
 
 **Upload an image, get bounding boxes, labels and confidence scores from a pretrained YOLOv8s model in a Streamlit app.**
@@ -8,6 +10,8 @@
 ![YOLOv8](https://img.shields.io/badge/Ultralytics-YOLOv8s-00FFFF)
 ![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-image%20I%2FO-5C3EE8?logo=opencv&logoColor=white)
+
+<p><a href="#features">Features</a> · <a href="#architecture">Architecture</a> · <a href="#quickstart">Quickstart</a> · <a href="#results">Results</a> · <a href="#roadmap">Roadmap</a></p>
 
 </div>
 
@@ -18,7 +22,7 @@
 - Model inspector: parameter names and shapes, stride, class count and layer list shown under the result.
 - Standalone script (`yolov8s_multiobject_detection.py`) for a single image with a matplotlib window, and `model_values.py` to print the model structure in the terminal.
 
-## Pipeline
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -56,7 +60,7 @@ yolov8s.pt                         pretrained weights (about 22 MB)
 requirements.txt
 ```
 
-## Notes on scope
+## Results
 
 The weights are the stock Ultralytics COCO checkpoint (80 classes, for example person, car, dog). This repository does not train or fine-tune a model, so no accuracy figures are reported here.
 
