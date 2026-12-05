@@ -46,10 +46,10 @@ def test_video_page_demo_clip_and_run():
     next(b for b in at.button if "demo clip" in b.label).click()
     at.run()
     assert not at.exception, at.exception
-    next(s for s in at.sidebar.slider if s.label.startswith("Process every")).set_value(1)
+    assert next(s for s in at.sidebar.slider if s.label.startswith("Process every")).value == 1
     next(b for b in at.button if b.label == "Run tracking").click()
     at.run()
     assert not at.exception, at.exception
     assert [m.label for m in at.metric][:2] == ["Crossed down", "Crossed up"]
-    assert at.metric[0].value == "2" and at.metric[1].value == "1"
+    assert at.metric[0].value == "2" and at.metric[1].value == "1"  # default settings
     assert len(at.tabs) == 5

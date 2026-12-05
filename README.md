@@ -17,7 +17,7 @@ busiest (bucketed report, CSV). No account, GPU or subscription; the clip is pro
 - **Video (footfall):** upload a clip (or generate the built-in demo clip). ByteTrack tracking (ultralytics), then:
   - line-crossing counts (down/up) for people / vehicles / both;
   - up to 3 polygon **zones** (text: `Name: x,y x,y x,y` in percent of the frame) with visits, per-visit **dwell time** and occupancy over time;
-  - **heatmap** of foot positions on the first frame (PNG download);
+  - **heatmap** of foot positions on the median of sampled frames (PNG download);
   - **report export**: counts per 1 min / 5 min / 15 min / 1 hour bucket (unique tracks, crossings, zone entries, average dwell, average/peak occupancy), labelled by wall-clock time if you give the clip start; plus raw events CSV;
   - annotated MP4 with optional blur of person boxes.
 - **Model selector:** bundled YOLOv8s, or YOLO11n / YOLO11s (downloaded once from GitHub on first use; falls back to the bundled model if the download fails).
@@ -39,8 +39,8 @@ and direction. Zone membership uses the box foot point; a visit ends when the tr
   PyTorch CPU, median of 10-15 runs, noisy because the machine was shared; two runs): YOLOv8s 2.1-2.6 s/img, YOLO11n 0.4-0.7 s/img,
   YOLO11s 0.7-2.0 s/img. All three found the same 4 persons / 5 detections on bus.jpg at conf 0.3 (one image, not an accuracy test).
 - **Line crossing on a moving clip:** the demo clip has 3 real people (detected in bus.jpg, cut out) moving across the frame,
-  ground truth 2 down / 1 up. With "process every frame" the app counts 2 down / 1 up (asserted in the test suite). At the default
-  stride of 3 on this fast-moving 10 fps clip it counted 1 down / 1 up, so lower the stride for fast movers. This is one synthetic clip, not real footage.
+  ground truth 2 down / 1 up. With the default settings (process every frame) the app counts 2 down / 1 up, asserted in the test suite via the UI. At stride 3
+on this fast 10 fps clip it counted 1 down / 1 up because the tracker switched ids mid-crossing, so raise the stride only for slow scenes. This is one synthetic clip, not real footage.
 
 ## Limitations
 - Only the 80 COCO classes. Small, distant, dark or crowded objects are missed.

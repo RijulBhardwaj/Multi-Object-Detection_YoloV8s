@@ -179,7 +179,7 @@ class VideoResult:
         columns=["zone", "visits", "unique_tracks", "avg_dwell_s", "max_dwell_s"]))
     occupancy: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(
         columns=["time_s", "zone", "occupancy"]))
-    heatmap: np.ndarray | None = None  # RGB overlay of foot positions on the first frame
+    heatmap: np.ndarray | None = None  # RGB overlay of foot positions on the median background
     duration_s: float = 0.0
 
 
@@ -215,7 +215,7 @@ def process_video(model, path: str, conf=0.3, iou=0.7, classes=None, line_frac=0
     hm = ff.Heatmap(w, h) if heatmap else None
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
     rows, events, occ, track_info = [], [], [], {}
-    first_rgb, last_t = None, 0.0
+    bg_frames, last_t = [], 0.0
     writer, out_path = None, None
     if write_video:
         out_path = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False).name
@@ -235,8 +235,11 @@ def process_video(model, path: str, conf=0.3, iou=0.7, classes=None, line_frac=0
             if idx % stride:
                 idx += 1
                 continue
-            if first_rgb is None:
-                first_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            if processed % 5 == 0:  # sparse, downscaled samples for the median background
+                small = cv2.resize(frame, (min(w, 640), max(int(h * min(w, 640) / w), 1)))
+                bg_frames.append(cv2.cvtColor(small, cv2.COLOR_BGR2RGB))
+                if len(bg_frames) > 15:
+                    bg_frames = bg_frames[::2]
             res = model.track(frame, persist=True, tracker="bytetrack.yaml", conf=conf, iou=iou,
                               classes=classes or None, verbose=False)[0]
             df = _to_df(res, names)
@@ -298,7 +301,10 @@ def process_video(model, path: str, conf=0.3, iou=0.7, classes=None, line_frac=0
     crossings = pd.DataFrame({"class": classes_seen,
                               "down": [lc.down.get(c, 0) for c in classes_seen],
                               "up": [lc.up.get(c, 0) for c in classes_seen]})
-    heat = hm.render(first_rgb) if hm is not None and first_rgb is not None and hm.total else None
+    heat = None
+    if hm is not None and bg_frames and hm.total:
+        bg = np.median(np.stack(bg_frames), axis=0).astype(np.uint8)
+        heat = hm.render(cv2.resize(bg, (w, h)))
     return VideoResult(timeline, crossings, {"down": lc.total_down, "up": lc.total_up},
                        fps, processed, out_path, ev, tracks, zt.visits_df(), zt.summary(),
                        pd.DataFrame(occ, columns=["time_s", "zone", "occupancy"]), heat, last_t)

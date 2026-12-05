@@ -113,7 +113,7 @@ def _video_source():
             Path(f.name).unlink(missing_ok=True)
     if "demo_bytes" in st.session_state:
         gt = st.session_state["demo_gt"]
-        st.caption(f"Demo clip ground truth: {gt['down']} cross down, {gt['up']} cross up. Set 'Process every Nth frame' to 1 for this fast-moving clip.")
+        st.caption(f"Demo clip ground truth: {gt['down']} cross down, {gt['up']} cross up.")
         return st.session_state["demo_bytes"], ".mp4", "demo clip"
     return None
 
@@ -124,7 +124,7 @@ def page_video():
     st.sidebar.markdown("---")
     preset = st.sidebar.selectbox("Count", list(sc.COUNT_PRESETS))
     line_pct = st.sidebar.slider("Counting line position (% from top)", 5, 95, 50)
-    stride = st.sidebar.slider("Process every Nth frame", 1, 10, 3)
+    stride = st.sidebar.slider("Process every Nth frame", 1, 10, 1)
     max_frames = st.sidebar.slider("Max processed frames", 20, 600, 200, 10)
     blur = st.sidebar.checkbox("Privacy: blur detected people in the output video", value=False,
                                help="Blurs each whole person box. Not a face detector; missed detections stay visible.")
@@ -211,7 +211,7 @@ def _show_result(label):
         if res.heatmap is None:
             st.info("No tracked objects to plot.")
         else:
-            st.image(res.heatmap, caption="Where tracked objects stood (foot points, first frame as background)",
+            st.image(res.heatmap, caption="Where tracked objects stood (foot points on the median of sampled frames)",
                      width="stretch")
             st.download_button("Download heatmap (PNG)", sc.encode_png(res.heatmap), "heatmap.png", "image/png")
     with t_report:
