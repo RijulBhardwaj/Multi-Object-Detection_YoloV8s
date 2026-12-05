@@ -1,8 +1,8 @@
+from pathlib import Path
+
 import cv2
-import numpy as np
 import pytest
 import ultralytics
-from pathlib import Path
 
 import scene_counter as sc
 
@@ -70,3 +70,45 @@ def test_process_video(model, tmp_path):
     assert r.video_path and Path(r.video_path).stat().st_size > 0
     with pytest.raises(ValueError):
         sc.process_video(model, str(tmp_path / "missing.mp4"))
+
+
+def test_demo_clip_line_crossing_matches_ground_truth(model, tmp_path):
+    """Real detected people (cut from bus.jpg) moving across the frame; compare to known truth."""
+    import demo_clip
+    import footfall as ff
+    p = str(tmp_path / "demo.mp4")
+    gt = demo_clip.make_demo_clip(model, p)
+    zones = ff.parse_zones("Lower: 0,50 100,50 100,100 0,100", 640, 480)
+    r = sc.process_video(model, p, conf=0.3, stride=1, max_frames=60, count_classes=["person"],
+                         zones=zones, blur_classes=["person"])
+    assert r.totals == {"down": gt["down"], "up": gt["up"]}
+    assert set(r.events["event"]) >= {"down", "up", "enter:Lower", "exit:Lower"}
+    assert len(r.visits) >= 3 and (r.visits["dwell_s"] > 0).any()
+    assert r.heatmap is not None and r.heatmap.shape == (480, 640, 3)
+    rep = ff.bucket_report(r.events, r.tracks, r.visits, r.occupancy, 60)
+    assert int(rep["crossed_down"].sum()) == gt["down"] and int(rep["crossed_up"].sum()) == gt["up"]
+    assert sc.first_frame(p).shape == (480, 640, 3)
+    assert sc.first_frame(str(tmp_path / "nope.mp4")) is None
+
+
+def test_resolve_weights_bundled_unknown_and_download_failure(monkeypatch, tmp_path):
+    assert sc.resolve_weights("yolov8s.pt") == sc.WEIGHTS
+    with pytest.raises(ValueError):
+        sc.resolve_weights("evil.pt")
+    monkeypatch.setattr(sc, "MODEL_DIR", tmp_path)
+    import urllib.request
+
+    def boom(*a, **k):
+        raise OSError("offline")
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    with pytest.raises(ValueError, match="Could not download"):
+        sc.resolve_weights("yolo11n.pt")
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.network
+def test_yolo11n_downloads_and_detects(tmp_path, monkeypatch):
+    monkeypatch.setattr(sc, "MODEL_DIR", tmp_path)
+    m = sc.load_model("yolo11n.pt")
+    img = sc.decode_image(BUS.read_bytes())
+    assert "person" in set(sc.detect(m, img, conf=0.3)["class"])

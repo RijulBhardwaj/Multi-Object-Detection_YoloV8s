@@ -10,7 +10,16 @@ import cv2
 import numpy as np
 import pandas as pd
 
+import footfall as ff
+
 WEIGHTS = str(Path(__file__).with_name("yolov8s.pt"))
+MODEL_DIR = Path(os.environ.get("SCENE_COUNTER_MODEL_DIR", Path.home() / ".cache" / "scene_counter"))
+# label -> weights file. The first is bundled in the repo; the YOLO11 weights are downloaded on first use.
+MODELS = {
+    "YOLOv8s (bundled)": "yolov8s.pt",
+    "YOLO11n (fastest, 5 MB download)": "yolo11n.pt",
+    "YOLO11s (more accurate, 19 MB download)": "yolo11s.pt",
+}
 COUNT_PRESETS = {
     "People": ["person"],
     "Vehicles": ["bicycle", "car", "motorcycle", "bus", "truck"],
@@ -19,9 +28,33 @@ COUNT_PRESETS = {
 COLUMNS = ["class_id", "class", "confidence", "x1", "y1", "x2", "y2"]
 
 
+def resolve_weights(name: str) -> str:
+    """Path for a weights file: the bundled one, else downloaded once into MODEL_DIR."""
+    if name == "yolov8s.pt":
+        return WEIGHTS
+    if name not in MODELS.values():
+        raise ValueError(f"Unknown model '{name}'.")
+    target = MODEL_DIR / name
+    if not target.exists():
+        import urllib.request  # URL is a fixed https GitHub release path (B310 justified below)
+        MODEL_DIR.mkdir(parents=True, exist_ok=True)
+        url = f"https://github.com/ultralytics/assets/releases/download/v8.4.0/{name}"
+        tmp = target.with_suffix(".part")
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:  # nosec B310
+                f.write(r.read())
+            tmp.replace(target)
+        except OSError as e:
+            tmp.unlink(missing_ok=True)
+            raise ValueError(f"Could not download {name} ({e}). Use the bundled YOLOv8s instead.") from e
+    return str(target)
+
+
 def load_model(weights: str = WEIGHTS):
     from ultralytics import YOLO
 
+    if weights != WEIGHTS and os.path.sep not in weights:
+        weights = resolve_weights(weights)
     return YOLO(weights)
 
 
@@ -136,16 +169,39 @@ class VideoResult:
     fps: float
     frames_processed: int
     video_path: str | None
+    events: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(
+        columns=["time_s", "track_id", "class", "event"]))  # line crossings + zone enter/exit
+    tracks: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(
+        columns=["track_id", "class", "first_s", "last_s"]))
+    visits: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(
+        columns=["zone", "track_id", "class", "enter_s", "exit_s", "dwell_s"]))
+    zone_summary: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(
+        columns=["zone", "visits", "unique_tracks", "avg_dwell_s", "max_dwell_s"]))
+    occupancy: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(
+        columns=["time_s", "zone", "occupancy"]))
+    heatmap: np.ndarray | None = None  # RGB overlay of foot positions on the first frame
+    duration_s: float = 0.0
+
+
+def first_frame(path: str) -> np.ndarray | None:
+    """First frame of a video as RGB, or None if unreadable."""
+    cap = cv2.VideoCapture(path)
+    try:
+        ok, frame = cap.read()
+    finally:
+        cap.release()
+    return cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) if ok else None
 
 
 def process_video(model, path: str, conf=0.3, iou=0.7, classes=None, line_frac=0.5,
                   count_classes=None, stride=3, max_frames=300, write_video=True,
-                  progress=None) -> VideoResult:
-    """Track objects through a clip, build counts-over-time and line-crossing totals.
+                  progress=None, zones=None, blur_classes=None, heatmap=True) -> VideoResult:
+    """Track objects through a clip: counts over time, line crossings, zone visits/dwell, heatmap.
 
     Every `stride`-th frame is processed (at most `max_frames` processed frames).
     Tracking uses ultralytics' built-in ByteTrack; a larger stride makes tracks
-    jumpier, so keep it small for fast-moving scenes."""
+    jumpier, so keep it small for fast-moving scenes. `zones` is a list of footfall.Zone;
+    `blur_classes` blurs those classes' boxes in the output video."""
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         raise ValueError("Could not open the video file.")
@@ -155,8 +211,12 @@ def process_video(model, path: str, conf=0.3, iou=0.7, classes=None, line_frac=0
     count_set = set(count_classes) if count_classes is not None else None
     line_y = h * line_frac
     lc = LineCounter(line_y)
+    zt = ff.ZoneTracker(zones or [])
+    hm = ff.Heatmap(w, h) if heatmap else None
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
-    rows, writer, out_path = [], None, None
+    rows, events, occ, track_info = [], [], [], {}
+    first_rgb, last_t = None, 0.0
+    writer, out_path = None, None
     if write_video:
         out_path = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False).name
         for fourcc in ("avc1", "mp4v"):
@@ -175,19 +235,41 @@ def process_video(model, path: str, conf=0.3, iou=0.7, classes=None, line_frac=0
             if idx % stride:
                 idx += 1
                 continue
+            if first_rgb is None:
+                first_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             res = model.track(frame, persist=True, tracker="bytetrack.yaml", conf=conf, iou=iou,
                               classes=classes or None, verbose=False)[0]
             df = _to_df(res, names)
             ids = res.boxes.id.cpu().numpy().astype(int) if res.boxes is not None and res.boxes.id is not None else None
             t = round(idx / fps, 2)
+            last_t = t
             for cls, n in df["class"].value_counts().items():
                 rows.append({"time_s": t, "frame": idx, "class": cls, "count": int(n)})
             if ids is not None and len(ids) == len(df):
-                for tid, r in zip(ids, df.itertuples()):
-                    if count_set is None or r._2 in count_set:
-                        lc.update(int(tid), r._2, (r.y1 + r.y2) / 2)
+                for tid, r in zip(ids, df.itertuples(), strict=True):
+                    cls = r._2
+                    if count_set is not None and cls not in count_set:
+                        continue
+                    tid = int(tid)
+                    d = lc.update(tid, cls, (r.y1 + r.y2) / 2)
+                    if d:
+                        events.append({"time_s": t, "track_id": tid, "class": cls, "event": d})
+                    foot = ((r.x1 + r.x2) / 2, r.y2)
+                    info = track_info.setdefault(tid, [cls, t, t])
+                    info[2] = t
+                    zt.update(tid, cls, foot[0], foot[1], t)
+                    if hm is not None:
+                        hm.add(*foot)
+            zt.sweep(t)
+            for zname, n in zt.occupancy().items():
+                occ.append({"time_s": t, "zone": zname, "occupancy": n})
             if writer is not None:
-                img = annotate(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), df)
+                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                if blur_classes:
+                    rgb = ff.blur_boxes(rgb, df, blur_classes)
+                img = annotate(rgb, df)
+                if zones:
+                    img = ff.draw_zones(img, zones)
                 cv2.line(img, (0, int(line_y)), (w, int(line_y)), (255, 0, 0), 2)
                 cv2.putText(img, f"down {lc.total_down}  up {lc.total_up}", (8, 24),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 0), 2, cv2.LINE_AA)
@@ -202,15 +284,24 @@ def process_video(model, path: str, conf=0.3, iou=0.7, classes=None, line_frac=0
             writer.release()
         try:
             model.predictor.trackers[0].reset()
-        except Exception:
+        except Exception:  # nosec B110
             pass
+    zt.finish(last_t)
+    events += zt.events
+    ev = pd.DataFrame(events, columns=["time_s", "track_id", "class", "event"]).sort_values(
+        "time_s", kind="stable", ignore_index=True)
+    tracks = pd.DataFrame([{"track_id": k, "class": v[0], "first_s": v[1], "last_s": v[2]}
+                           for k, v in track_info.items()],
+                          columns=["track_id", "class", "first_s", "last_s"])
     timeline = pd.DataFrame(rows, columns=["time_s", "frame", "class", "count"])
     classes_seen = sorted(set(lc.down) | set(lc.up))
     crossings = pd.DataFrame({"class": classes_seen,
                               "down": [lc.down.get(c, 0) for c in classes_seen],
                               "up": [lc.up.get(c, 0) for c in classes_seen]})
+    heat = hm.render(first_rgb) if hm is not None and first_rgb is not None and hm.total else None
     return VideoResult(timeline, crossings, {"down": lc.total_down, "up": lc.total_up},
-                       fps, processed, out_path)
+                       fps, processed, out_path, ev, tracks, zt.visits_df(), zt.summary(),
+                       pd.DataFrame(occ, columns=["time_s", "zone", "occupancy"]), heat, last_t)
 
 
 def synthetic_scene(w=640, h=480) -> np.ndarray:

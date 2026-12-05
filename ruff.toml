@@ -1,0 +1,6 @@
+line-length = 110
+target-version = "py313"
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # long legacy UI/doc lines; formatter-level concern
