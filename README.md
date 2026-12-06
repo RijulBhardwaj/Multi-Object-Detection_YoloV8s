@@ -1,5 +1,7 @@
 # Scene Counter: object detection and counting with YOLOv8s
 
+**Live app:** [https://multi-object-dete-9tgbudhadsor7cdgxeky4m.streamlit.app/](https://multi-object-dete-9tgbudhadsor7cdgxeky4m.streamlit.app/)
+
 [![CI](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml/badge.svg?branch=ccr-89469e25-qxfhkm)](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml)
 [![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/multi-object-detection_yolov8s&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
 
