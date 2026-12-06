@@ -1,8 +1,17 @@
 # Scene Counter: object detection and counting with YOLOv8s
 
+[![CI](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml/badge.svg?branch=ccr-89469e25-qxfhkm)](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml)
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/multi-object-detection_yolov8s&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
+
 A Streamlit app that detects and **counts** objects in images, webcam snapshots and short video clips,
 using the bundled `yolov8s.pt` weights on CPU. It also counts people or vehicles crossing a
 horizontal line in a video, a simple footfall / traffic counter.
+
+## Screenshots
+
+<img src="docs/screenshots/image-counts.png" width="48%" alt="Image page with per-class counts">
+<img src="docs/screenshots/video-footfall.png" width="48%" alt="Video page with counting line and zone">
+<img src="docs/screenshots/video-results.png" width="48%" alt="Footfall tracking results">
 
 **Who it is for:** small shop owners, event or parking-lot staff and students who want quick,
 inspectable counts without a GPU or an account.
@@ -52,7 +61,28 @@ on this fast 10 fps clip it counted 1 down / 1 up because the tracker switched i
 - The annotated MP4 uses H.264 (`avc1`) if the OpenCV build supports it, else `mp4v`, which some browsers will not preview.
 - YOLO11 weights need internet on first use; Ultralytics software and weights are AGPL-3.0, check licensing before commercial use.
 
-## Run locally
+## Quick start
+
+```bash
+git clone https://github.com/RijulBhardwaj/multi-object-detection_yolov8s && cd multi-object-detection_yolov8s
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+## Deploy
+
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/multi-object-detection_yolov8s&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
+One tap: Python 3.13, main file `streamlit_app.py`, no secrets needed.
+
+## Tests
+
+```bash
+pip install ruff pytest
+ruff check . && pytest -q -m "not network"
+```
+25 tests pass locally (network-marked test skipped; CI runs `pytest -q -m "not network"`).
+
+## Run locally (details)
 ```bash
 pip install -r requirements.txt
 streamlit run streamlit_app.py
