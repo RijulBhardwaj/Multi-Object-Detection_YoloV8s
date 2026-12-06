@@ -9,7 +9,7 @@ import demo_clip
 import footfall as ff
 import scene_counter as sc
 
-st.set_page_config(page_title="Scene Counter", page_icon="🔢", layout="wide")
+st.set_page_config(page_title="Scene Counter", layout="wide")
 
 
 @st.cache_resource(show_spinner="Loading model weights (YOLO11 downloads once)...")
@@ -59,7 +59,8 @@ def show_detections(rgb, conf, iou, ids, stem):
     with c2:
         st.subheader("Count per class")
         st.dataframe(sc.count_table(df), hide_index=True, width="stretch")
-        st.download_button("Download annotated image (PNG)", sc.encode_png(ann), f"{stem}_annotated.png", "image/png")
+        st.download_button("Download annotated image (PNG)", sc.encode_png(ann), f"{stem}_annotated.png", "image/png",
+                           type="primary")
         st.download_button("Download detections (CSV)", df.to_csv(index=False), f"{stem}_detections.csv", "text/csv")
     with st.expander("All detections"):
         st.dataframe(df, hide_index=True, width="stretch")
