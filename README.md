@@ -2,8 +2,8 @@
 
 **Live app:** [https://multi-object-dete-9tgbudhadsor7cdgxeky4m.streamlit.app/](https://multi-object-dete-9tgbudhadsor7cdgxeky4m.streamlit.app/)
 
-[![CI](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml/badge.svg?branch=ccr-89469e25-qxfhkm)](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml)
-[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/multi-object-detection_yolov8s&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
+[![CI](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml)
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/multi-object-detection_yolov8s&branch=main&mainModule=streamlit_app.py)
 
 A Streamlit app that detects and **counts** objects in images, webcam snapshots and short video clips,
 using the bundled `yolov8s.pt` weights on CPU. It also counts people or vehicles crossing a
@@ -71,9 +71,9 @@ The tests cover the core detection and counting logic, footfall zones and report
 
 ### Deploy
 
-[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/multi-object-detection_yolov8s&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/multi-object-detection_yolov8s&branch=main&mainModule=streamlit_app.py)
 
-On share.streamlit.io choose branch `ccr-89469e25-qxfhkm`, main file `streamlit_app.py`, Python 3.13, no secrets. `packages.txt` installs the OpenCV system libraries. The YOLOv8s weights ship in the repo (22.6 MB); YOLO11 weights download on demand into `~/.cache/scene_counter`.
+On share.streamlit.io choose branch `main`, main file `streamlit_app.py`, Python 3.13, no secrets. `packages.txt` installs the OpenCV system libraries. The YOLOv8s weights ship in the repo (22.6 MB); YOLO11 weights download on demand into `~/.cache/scene_counter`.
 
 ## Metrics and sources
 
