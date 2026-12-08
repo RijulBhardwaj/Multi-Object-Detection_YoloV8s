@@ -1,106 +1,111 @@
-<div align="center">
+# Scene Counter: object detection and counting with YOLOv8s
 
-<table>
-<tr>
-<td width="170" align="center"><img src="assets/mascot.svg" width="140" alt="Cartoon owl wearing glasses made of green detection boxes with a class tag above."></td>
-<td>
-<h1>Multi-Object Detection with YOLOv8s</h1>
-<b>Upload an image, get bounding boxes, labels and confidence scores.</b><br>
-<b>A pretrained YOLOv8s model behind a Streamlit app.</b>
-</td>
-</tr>
-</table>
+**Live app:** [https://multi-object-dete-9tgbudhadsor7cdgxeky4m.streamlit.app/](https://multi-object-dete-9tgbudhadsor7cdgxeky4m.streamlit.app/)
 
-<p align="center">
-<a href="#quickstart"><img src="https://img.shields.io/badge/QUICK_START-RUN_IT-22C55E?style=for-the-badge&labelColor=0D1117" alt="QUICK START: RUN IT"></a>
-<img src="https://img.shields.io/badge/PYTHON-3.8%2B-3776AB?style=for-the-badge&labelColor=0D1117" alt="PYTHON: 3.8+">
-<img src="https://img.shields.io/badge/MODEL-YOLOV8S_COCO-00B8D9?style=for-the-badge&labelColor=0D1117" alt="MODEL: YOLOV8S COCO">
-<img src="https://img.shields.io/badge/CONFIDENCE-0.5-F59E0B?style=for-the-badge&labelColor=0D1117" alt="CONFIDENCE: 0.5">
-<img src="https://img.shields.io/badge/STACK-ULTRALYTICS_%2B_STREAMLIT-FF4B4B?style=for-the-badge&labelColor=0D1117" alt="STACK: ULTRALYTICS + STREAMLIT">
-</p>
-<p align="center">
-<img src="https://img.shields.io/badge/YOLOv8s-00B8D9?style=flat" alt="YOLOv8s">
-<img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=flat&logo=pytorch&logoColor=white" alt="PyTorch">
-<img src="https://img.shields.io/badge/OpenCV-5C3EE8?style=flat&logo=opencv&logoColor=white" alt="OpenCV">
-<img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white" alt="Streamlit">
-<img src="https://img.shields.io/badge/NumPy-013243?style=flat&logo=numpy&logoColor=white" alt="NumPy">
-<img src="https://img.shields.io/badge/Matplotlib-11557C?style=flat" alt="Matplotlib">
-</p>
-<!-- LIVE_DEMO -->
+[![CI](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml/badge.svg?branch=ccr-89469e25-qxfhkm)](https://github.com/RijulBhardwaj/multi-object-detection_yolov8s/actions/workflows/ci.yml)
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/multi-object-detection_yolov8s&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
 
-<img src="https://readme-typing-svg.demolab.com/?font=Fira+Code&color=22C55E&background=0D1117&width=600&center=true&vCenter=true&lines=streamlit+run+Hosted_app.py" alt="Animated terminal line typing: streamlit run Hosted_app.py">
+A Streamlit app that detects and **counts** objects in images, webcam snapshots and short video clips,
+using the bundled `yolov8s.pt` weights on CPU. It also counts people or vehicles crossing a
+horizontal line in a video, a simple footfall / traffic counter.
 
-<img src="assets/story.svg" width="100%" alt="Comic strip: an owl is overwhelmed by many objects in a photo, uploads it to a YOLOv8s Streamlit app, and gets boxes, labels and scores back with a PNG download.">
+## Screenshots
 
-<p><a href="#features">Features</a> · <a href="#architecture">Architecture</a> · <a href="#quickstart">Quickstart</a> · <a href="#results">Results</a> · <a href="#roadmap">Roadmap</a></p>
-
-<img src="assets/banner.svg" alt="Multi-object detection: upload an image, OpenCV decodes it, YOLOv8s infers at confidence 0.5, Streamlit shows boxes, labels and scores." width="900">
-
-</div>
-
-## 📰 News
-
-- **2026-12-03**: Illustrated README: mascot, comic strip and badge grid.
-- **2026-12-03**: README polish, requirements added, .env untracked (PR #1).
-- **2024-11-29**: App and YOLOv8s weights uploaded.
-
+<img src="docs/screenshots/image-counts.png" width="48%" alt="Image page with per-class counts">
+<img src="docs/screenshots/video-footfall.png" width="48%" alt="Video page with counting line and zone">
+<img src="docs/screenshots/video-results.png" width="48%" alt="Footfall tracking results">
 
 ## Features
 
-- Streamlit web app (`Hosted_app.py`): upload a JPG, PNG or WEBP, see detections drawn on the image, download the annotated PNG.
-- Pretrained Ultralytics `yolov8s.pt` weights (COCO classes) committed in the repo, so no separate download is needed.
-- Model inspector: parameter names and shapes, stride, class count and layer list shown under the result.
-- Standalone script (`yolov8s_multiobject_detection.py`) for a single image with a matplotlib window, and `model_values.py` to print the model structure in the terminal.
+- **Image:** confidence and NMS IoU sliders, class filter, per-class count table, optional privacy blur of person boxes, download annotated PNG and detections CSV.
+- **Video (footfall):** upload a clip (or generate the built-in demo clip). ByteTrack tracking (ultralytics), then:
+  - line-crossing counts (down/up) for people / vehicles / both;
+  - up to 3 polygon **zones** (text: `Name: x,y x,y x,y` in percent of the frame) with visits, per-visit **dwell time** and occupancy over time;
+  - **heatmap** of foot positions on the median of sampled frames (PNG download);
+  - **report export**: counts per 1 min / 5 min / 15 min / 1 hour bucket (unique tracks, crossings, zone entries, average dwell, average/peak occupancy), labelled by wall-clock time if you give the clip start; plus raw events CSV;
+  - annotated MP4 with optional blur of person boxes.
+- **Model selector:** bundled YOLOv8s, or YOLO11n / YOLO11s (downloaded once from GitHub on first use; falls back to the bundled model if the download fails).
+- **Webcam:** `st.camera_input` snapshot with the same detection and count table.
+- **About:** model info and the 80 COCO classes.
 
-## Architecture
+## Use cases
+
+- **Shop, cafe or parking-lot manager** with one fixed camera clip: how many people crossed the door line, how long they stayed in the counter or queue zone (dwell time), where they stood (heatmap) and when it was busiest (bucketed report, CSV).
+- **Event staff:** quick people and vehicle counts from a snapshot or short clip, with optional privacy blur of person boxes.
+- **Students and tinkerers:** an inspectable detection and tracking pipeline on CPU, with model comparison between YOLOv8s, YOLO11n and YOLO11s.
+
+No account, GPU or subscription is needed; the clip is processed in memory and not stored.
+
+## How it works
 
 ```mermaid
 flowchart LR
-  U[Uploaded image] --> D[OpenCV decode]
-  D --> M[YOLOv8s inference, conf 0.5]
-  M --> B[Boxes, labels, scores]
-  B --> R[Random-colour overlay]
-  R --> O[Streamlit image + PNG download]
+  UI["streamlit_app.py: UI"] --> SC["scene_counter.py: detection, LineCounter, process_video"]
+  UI --> FF["footfall.py: zones, dwell, heatmap, blur, report"]
+  UI --> DC["demo_clip.py: built-in demo clip"]
+  SC --> FF
 ```
 
-## Tech stack
+`scene_counter.py` (detection, annotation, `LineCounter`, `process_video`, model loading), `footfall.py` (zones,
+dwell, heatmap, blur, bucketed report), `demo_clip.py` (demo clip), `streamlit_app.py` (thin UI).
+A track counts "down" when its box centre moves from above the line to below it ("up" for the reverse), once per track
+and direction. Zone membership uses the box foot point; a visit ends when the track leaves the polygon or is unseen for
+2 s (exit time = last seen). Dwell time is a lower bound for visits still open at the end of the clip.
 
-Python, Ultralytics YOLOv8s (PyTorch), Streamlit, OpenCV, NumPy, Matplotlib, Pillow, tabulate.
-
-## Quickstart
+## Quick start
 
 ```bash
-git clone https://github.com/RijulBhardwaj/Multi-Object-Detection_YoloV8s.git
-cd Multi-Object-Detection_YoloV8s
+git clone https://github.com/RijulBhardwaj/multi-object-detection_yolov8s && cd multi-object-detection_yolov8s
 pip install -r requirements.txt
-streamlit run Hosted_app.py          # http://localhost:8501
-# or, one image in a window:
-python yolov8s_multiobject_detection.py path/to/image.jpg
+streamlit run streamlit_app.py
 ```
 
-No environment variables are needed (`.env.example` is a placeholder).
+### Tests
+
+```bash
+pip install ruff pytest
+ruff check . && pytest -q -m "not network"
+```
+
+The tests cover the core detection and counting logic, footfall zones and report, and the Streamlit pages (`tests/test_core.py`, `tests/test_footfall.py`, `tests/test_app.py`). Run `pytest` without the marker to also run the weights-download test. CI (`.github/workflows/ci.yml`) runs ruff, bandit and `pytest -q -m "not network"`.
+
+### Deploy
+
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/multi-object-detection_yolov8s&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
+
+On share.streamlit.io choose branch `ccr-89469e25-qxfhkm`, main file `streamlit_app.py`, Python 3.13, no secrets. `packages.txt` installs the OpenCV system libraries. The YOLOv8s weights ship in the repo (22.6 MB); YOLO11 weights download on demand into `~/.cache/scene_counter`.
+
+## Metrics and sources
+
+- **Accuracy was not measured by this project.** mAP50-95 on COCO val as reported in the Ultralytics docs
+  (checked 2026-12-05 at docs.ultralytics.com/models/yolov8 and /models/yolo11): YOLOv8s **44.9** (claim verified),
+  YOLO11n **39.5**, YOLO11s **47.0**. The docs also list CPU ONNX latency (YOLOv8s 128.4 ms, YOLO11n 56.1 ms, YOLO11s 90.0 ms) on their hardware.
+- **CPU latency measured here** (`python scripts/benchmark_models.py`, bus.jpg 810x1080, 4-vCPU shared Xeon 2.3 GHz,
+  PyTorch CPU, median of 10-15 runs, noisy because the machine was shared; two runs): YOLOv8s 2.1-2.6 s/img, YOLO11n 0.4-0.7 s/img,
+  YOLO11s 0.7-2.0 s/img. All three found the same 4 persons / 5 detections on bus.jpg at conf 0.3 (one image, not an accuracy test).
+- **Line crossing on a moving clip:** the demo clip has 3 real people (detected in bus.jpg, cut out) moving across the frame,
+  ground truth 2 down / 1 up. With the default settings (process every frame) the app counts 2 down / 1 up, asserted in the test suite via the UI. At stride 3on this fast 10 fps clip it counted 1 down / 1 up because the tracker switched ids mid-crossing, so raise the stride only for slow scenes. This is one synthetic clip, not real footage.
+
+## Limitations
+
+- Only the 80 COCO classes. Small, distant, dark or crowded objects are missed.
+- Counts rely on tracker identity: occlusion or ID switches cause missed or double counts (the demo clip run at
+  stride 1 produced extra short-lived track ids). A big frame stride makes tracking worse. Verify against a manual tally.
+- Blur hides whole person boxes; it is not a face or licence-plate detector and misses undetected people.
+- A clip covers only the time it was recorded: the "hourly" report buckets that clip, it does not infer a full day.
+- CPU inference is slow on long clips; the app caps processed frames (default 200).
+- The annotated MP4 uses H.264 (`avc1`) if the OpenCV build supports it, else `mp4v`, which some browsers will not preview.
+- YOLO11 weights need internet on first use; Ultralytics software and weights are AGPL-3.0, check licensing before commercial use.
 
 ## Project structure
 
+```text
+streamlit_app.py     Streamlit UI (Image, Video, Webcam, About)
+scene_counter.py     Detection, annotation, LineCounter, process_video, model loading
+footfall.py          Zones, dwell time, heatmap, blur, bucketed report
+demo_clip.py         Built-in demo clip generator
+scripts/             benchmark_models.py (CPU latency benchmark)
+tests/               Core, footfall and app tests
+docs/                Screenshots and DECISIONS.md
+yolov8s.pt           Bundled YOLOv8s weights
 ```
-Hosted_app.py                      Streamlit app
-yolov8s_multiobject_detection.py   CLI/matplotlib single-image detection
-model_values.py                    prints parameters, hyperparameters, layers
-yolov8s.pt                         pretrained weights (about 22 MB)
-requirements.txt
-```
-
-## Results
-
-The weights are the stock Ultralytics COCO checkpoint (80 classes, for example person, car, dog). This repository does not train or fine-tune a model, so no accuracy figures are reported here.
-
-## Roadmap
-
-- Video and webcam input.
-- Confidence slider in the UI (currently fixed at 0.5 in the app).
-- Hosted demo (for example Hugging Face Spaces or Streamlit Community Cloud).
-- Add a LICENSE file. Note that Ultralytics is AGPL-3.0, which affects how this project can be licensed.
-
-## Acknowledgments
-
-[Ultralytics](https://github.com/ultralytics/ultralytics) for YOLOv8 and [Streamlit](https://streamlit.io/).
