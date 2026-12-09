@@ -1,0 +1,21 @@
+# managed-by: geo-sync (regenerated from data/profile.json; delete this line to take ownership of the file)
+cff-version: 1.2.0
+message: "If you use or reference this project, please cite it as below."
+type: software
+title: "Multi Object Detection YoloV8s"
+authors:
+  - given-names: "Rijul"
+    family-names: "Bhardwaj"
+    website: "https://personal-website.rijul-ec21.workers.dev/"
+repository-code: "https://github.com/RijulBhardwaj/Multi-Object-Detection_YoloV8s"
+url: "https://github.com/RijulBhardwaj/Multi-Object-Detection_YoloV8s"
+abstract: "Scene Counter: Streamlit app that detects and counts objects in images, webcam snapshots and short videos with YOLOv8s on CPU, including line-crossing counts."
+keywords:
+  - "computer-vision"
+  - "object-detection"
+  - "opencv"
+  - "python"
+  - "pytorch"
+  - "streamlit"
+  - "ultralytics"
+  - "yolov8"
